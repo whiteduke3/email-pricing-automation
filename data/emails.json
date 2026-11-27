@@ -1,0 +1,68 @@
+{
+  "_note": "Sample emails from the case study. Body texts are verbatim from the brief. Message IDs, subjects, timestamps and the thread header are added assumptions, because a real mailbox provides them. Email 1 appears twice with the same Message-ID (technical double delivery).",
+  "emails": [
+    {
+      "id": "1",
+      "message_id": "<a1@alpina.at>",
+      "in_reply_to": null,
+      "from": "einkauf@alpina.at",
+      "subject": "Anfrage Linz - Antwerpen",
+      "received_at": "2026-10-12T08:02:00+02:00",
+      "body": "Bitte um Angebot: Linz → Antwerpen, Abholung 14.10., 24 t."
+    },
+    {
+      "id": "1-dup",
+      "message_id": "<a1@alpina.at>",
+      "in_reply_to": null,
+      "from": "einkauf@alpina.at",
+      "subject": "Anfrage Linz - Antwerpen",
+      "received_at": "2026-10-12T08:02:07+02:00",
+      "body": "Bitte um Angebot: Linz → Antwerpen, Abholung 14.10., 24 t."
+    },
+    {
+      "id": "2",
+      "message_id": "<n2@nordfood.de>",
+      "in_reply_to": null,
+      "from": "logistics@nordfood.de",
+      "subject": "Transport request",
+      "received_at": "2026-10-12T09:15:00+02:00",
+      "body": "What would a transport Hamburg – Milan cost next week?"
+    },
+    {
+      "id": "3",
+      "message_id": "<n3@nordfood.de>",
+      "in_reply_to": "<n2@nordfood.de>",
+      "from": "logistics@nordfood.de",
+      "subject": "Re: Transport request",
+      "received_at": "2026-10-12T11:40:00+02:00",
+      "body": "Pick-up on 20.10., 12 t."
+    },
+    {
+      "id": "4",
+      "message_id": "<s4@steiner.at>",
+      "in_reply_to": null,
+      "from": "dispo@steiner.at",
+      "subject": "Preisanfrage",
+      "received_at": "2026-10-12T10:05:00+02:00",
+      "body": "Brauchen Preise für Graz → Lyon (10 t, 15.10.) und Graz → Paris (8 t, 16.10.)."
+    },
+    {
+      "id": "5",
+      "message_id": "<b5@alpina.at>",
+      "in_reply_to": null,
+      "from": "buchhaltung@alpina.at",
+      "subject": "Rechnung 4711",
+      "received_at": "2026-10-12T10:30:00+02:00",
+      "body": "Rechnung Nr. 4711 – bitte um Korrektur der Adresse."
+    },
+    {
+      "id": "6",
+      "message_id": "<a6@alpina.at>",
+      "in_reply_to": null,
+      "from": "einkauf@alpina.at",
+      "subject": "Preisanfrage",
+      "received_at": "2026-10-12T12:10:00+02:00",
+      "body": "Gleiche Strecke wie letztes Mal, bitte um Preis."
+    }
+  ]
+}

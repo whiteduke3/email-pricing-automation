@@ -1,0 +1,550 @@
+{
+  "run": {
+    "scenario": "normal",
+    "today": "2026-10-12",
+    "extractor": "RuleBasedExtractor",
+    "price_api_calls": 4
+  },
+  "results": [
+    {
+      "email_id": "1",
+      "from": "einkauf@alpina.at",
+      "subject": "Anfrage Linz - Antwerpen",
+      "body": "Bitte um Angebot: Linz → Antwerpen, Abholung 14.10., 24 t.",
+      "steps": [
+        "dedupe: new message",
+        "extract: price_request, 1 request(s), language de",
+        "normalise: Linz → Antwerpen, 2026-10-14, 24000 kg"
+      ],
+      "classification": {
+        "category": "price_request",
+        "language": "de",
+        "confidence": 0.95,
+        "notes": []
+      },
+      "extracted": [
+        {
+          "origin": "Linz",
+          "destination": "Antwerpen",
+          "pickup_date": "14.10.",
+          "pickup_hint": null,
+          "weight": "24 t"
+        }
+      ],
+      "price_calls": [
+        {
+          "request": {
+            "from": "Linz",
+            "to": "Antwerpen",
+            "pickupDate": "2026-10-14",
+            "weightKg": 24000
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "status": 200
+            }
+          ],
+          "ok": true,
+          "response": {
+            "price": 1840.0,
+            "currency": "EUR",
+            "validUntil": "2026-10-14"
+          },
+          "error": null
+        }
+      ],
+      "requests": [
+        {
+          "origin": "Linz",
+          "destination": "Antwerpen",
+          "pickup_date": "2026-10-14",
+          "pickup_hint": null,
+          "weight_kg": 24000,
+          "issues": []
+        }
+      ],
+      "case_id": "C001",
+      "decision": {
+        "action": "get_price",
+        "reason": "All 1 request(s) complete and valid; price API returned 1 valid quote(s)."
+      },
+      "state": "quoted",
+      "outbound": {
+        "to": "einkauf@alpina.at",
+        "language": "de",
+        "body": "Guten Tag,\n\nvielen Dank für Ihre Anfrage. Gerne bieten wir Ihnen an:\n\n- Linz → Antwerpen, Abholung 14.10.2026, 24 t: 1.840,00 EUR (gültig bis 14.10.2026)\n\nZur Buchung antworten Sie bitte einfach auf diese E-Mail.\n\nFreundliche Grüße\nLKW WALTER"
+      }
+    },
+    {
+      "email_id": "1-dup",
+      "from": "einkauf@alpina.at",
+      "subject": "Anfrage Linz - Antwerpen",
+      "body": "Bitte um Angebot: Linz → Antwerpen, Abholung 14.10., 24 t.",
+      "steps": [
+        "dedupe: duplicate detected"
+      ],
+      "classification": null,
+      "extracted": null,
+      "case_id": "C001",
+      "decision": {
+        "action": "ignore_duplicate",
+        "reason": "Same Message-ID/content as email 1; already processed, so no second price call and no second reply."
+      },
+      "state": "duplicate_ignored",
+      "outbound": null
+    },
+    {
+      "email_id": "2",
+      "from": "logistics@nordfood.de",
+      "subject": "Transport request",
+      "body": "What would a transport Hamburg – Milan cost next week?",
+      "steps": [
+        "dedupe: new message",
+        "extract: price_request, 1 request(s), language en",
+        "normalise: Hamburg → Mailand, date ?, weight ?"
+      ],
+      "classification": {
+        "category": "price_request",
+        "language": "en",
+        "confidence": 0.95,
+        "notes": []
+      },
+      "extracted": [
+        {
+          "origin": "Hamburg",
+          "destination": "Milan",
+          "pickup_date": null,
+          "pickup_hint": "next week",
+          "weight": null
+        }
+      ],
+      "case_id": "C002",
+      "decision": {
+        "action": "ask_customer",
+        "reason": "Required fields missing: pickup_date, weight_kg. 'next week' is not an exact pick-up date."
+      },
+      "requests": [
+        {
+          "origin": "Hamburg",
+          "destination": "Mailand",
+          "pickup_date": null,
+          "pickup_hint": "next week",
+          "weight_kg": null,
+          "issues": []
+        }
+      ],
+      "state": "waiting_for_customer",
+      "outbound": {
+        "to": "logistics@nordfood.de",
+        "message_id": "<q-C002-1@lkw-walter.example>",
+        "language": "en",
+        "body": "Hello,\n\nthank you for your request. To send you a price we still need:\n\n- Hamburg → Milan: exact pick-up date (you wrote \"next week\"), weight\n\nKind regards\nLKW WALTER"
+      }
+    },
+    {
+      "email_id": "4",
+      "from": "dispo@steiner.at",
+      "subject": "Preisanfrage",
+      "body": "Brauchen Preise für Graz → Lyon (10 t, 15.10.) und Graz → Paris (8 t, 16.10.).",
+      "steps": [
+        "dedupe: new message",
+        "extract: price_request, 2 request(s), language de",
+        "normalise: Graz → Lyon, 2026-10-15, 10000 kg; Graz → Paris, 2026-10-16, 8000 kg"
+      ],
+      "classification": {
+        "category": "price_request",
+        "language": "de",
+        "confidence": 0.95,
+        "notes": [
+          "2 separate requests in one email"
+        ]
+      },
+      "extracted": [
+        {
+          "origin": "Graz",
+          "destination": "Lyon",
+          "pickup_date": "15.10.",
+          "pickup_hint": null,
+          "weight": "10 t"
+        },
+        {
+          "origin": "Graz",
+          "destination": "Paris",
+          "pickup_date": "16.10.",
+          "pickup_hint": null,
+          "weight": "8 t"
+        }
+      ],
+      "price_calls": [
+        {
+          "request": {
+            "from": "Graz",
+            "to": "Lyon",
+            "pickupDate": "2026-10-15",
+            "weightKg": 10000
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "status": 200
+            }
+          ],
+          "ok": true,
+          "response": {
+            "price": 1780.0,
+            "currency": "EUR",
+            "validUntil": "2026-10-14"
+          },
+          "error": null
+        },
+        {
+          "request": {
+            "from": "Graz",
+            "to": "Paris",
+            "pickupDate": "2026-10-16",
+            "weightKg": 8000
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "status": 200
+            }
+          ],
+          "ok": true,
+          "response": {
+            "price": 2080.0,
+            "currency": "EUR",
+            "validUntil": "2026-10-14"
+          },
+          "error": null
+        }
+      ],
+      "requests": [
+        {
+          "origin": "Graz",
+          "destination": "Lyon",
+          "pickup_date": "2026-10-15",
+          "pickup_hint": null,
+          "weight_kg": 10000,
+          "issues": []
+        },
+        {
+          "origin": "Graz",
+          "destination": "Paris",
+          "pickup_date": "2026-10-16",
+          "pickup_hint": null,
+          "weight_kg": 8000,
+          "issues": []
+        }
+      ],
+      "case_id": "C003",
+      "decision": {
+        "action": "get_price",
+        "reason": "All 2 request(s) complete and valid; price API returned 2 valid quote(s)."
+      },
+      "state": "quoted",
+      "outbound": {
+        "to": "dispo@steiner.at",
+        "language": "de",
+        "body": "Guten Tag,\n\nvielen Dank für Ihre Anfrage. Gerne bieten wir Ihnen an:\n\n- Graz → Lyon, Abholung 15.10.2026, 10 t: 1.780,00 EUR (gültig bis 14.10.2026)\n- Graz → Paris, Abholung 16.10.2026, 8 t: 2.080,00 EUR (gültig bis 14.10.2026)\n\nZur Buchung antworten Sie bitte einfach auf diese E-Mail.\n\nFreundliche Grüße\nLKW WALTER"
+      }
+    },
+    {
+      "email_id": "5",
+      "from": "buchhaltung@alpina.at",
+      "subject": "Rechnung 4711",
+      "body": "Rechnung Nr. 4711 – bitte um Korrektur der Adresse.",
+      "steps": [
+        "dedupe: new message",
+        "extract: other, 0 request(s), language de"
+      ],
+      "classification": {
+        "category": "other",
+        "language": "de",
+        "confidence": 0.95,
+        "notes": []
+      },
+      "extracted": [],
+      "case_id": "C004",
+      "decision": {
+        "action": "handover_to_human",
+        "reason": "Not a price request, so there is nothing to price or ask. Forwarded to a person in the accounting queue."
+      },
+      "state": "human_review",
+      "outbound": null,
+      "handover_queue": "accounting"
+    },
+    {
+      "email_id": "3",
+      "from": "logistics@nordfood.de",
+      "subject": "Re: Transport request",
+      "body": "Pick-up on 20.10., 12 t.",
+      "steps": [
+        "dedupe: new message",
+        "thread: reply to <n2@nordfood.de> -> case C002 (waiting_for_customer)",
+        "extract: clarification_reply, 1 request(s), language en",
+        "merge: reply added to case C002 -> Hamburg → Mailand, 2026-10-20, 12000 kg. Date 2026-10-20 fits the earlier hint 'next week'."
+      ],
+      "classification": {
+        "category": "clarification_reply",
+        "language": "en",
+        "confidence": 0.95,
+        "notes": []
+      },
+      "extracted": [
+        {
+          "origin": null,
+          "destination": null,
+          "pickup_date": "20.10.",
+          "pickup_hint": null,
+          "weight": "12 t"
+        }
+      ],
+      "price_calls": [
+        {
+          "request": {
+            "from": "Hamburg",
+            "to": "Mailand",
+            "pickupDate": "2026-10-20",
+            "weightKg": 12000
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "status": 200
+            }
+          ],
+          "ok": true,
+          "response": {
+            "price": 1960.0,
+            "currency": "EUR",
+            "validUntil": "2026-10-14"
+          },
+          "error": null
+        }
+      ],
+      "requests": [
+        {
+          "origin": "Hamburg",
+          "destination": "Mailand",
+          "pickup_date": "2026-10-20",
+          "pickup_hint": "next week",
+          "weight_kg": 12000,
+          "issues": []
+        }
+      ],
+      "case_id": "C002",
+      "decision": {
+        "action": "get_price",
+        "reason": "All 1 request(s) complete and valid; price API returned 1 valid quote(s)."
+      },
+      "state": "quoted",
+      "outbound": {
+        "to": "logistics@nordfood.de",
+        "language": "en",
+        "body": "Hello,\n\nthank you for your request. Here is our offer:\n\n- Hamburg → Milan, pick-up 20 Oct 2026, 12 t: EUR 1,960.00 (valid until 14 Oct 2026)\n\nTo book, simply reply to this email.\n\nKind regards\nLKW WALTER"
+      }
+    },
+    {
+      "email_id": "6",
+      "from": "einkauf@alpina.at",
+      "subject": "Preisanfrage",
+      "body": "Gleiche Strecke wie letztes Mal, bitte um Preis.",
+      "steps": [
+        "dedupe: new message",
+        "extract: price_request, 0 request(s), language de",
+        "normalise: no route, date or weight found"
+      ],
+      "classification": {
+        "category": "price_request",
+        "language": "de",
+        "confidence": 0.95,
+        "notes": [
+          "customer refers to an earlier request instead of giving details"
+        ]
+      },
+      "extracted": [],
+      "case_id": "C005",
+      "decision": {
+        "action": "ask_customer",
+        "reason": "Customer writes 'same route as last time' and gives no route, date or weight. The system does not guess which earlier transport is meant. History shows Linz → Antwerpen from this sender; it is offered as a question to confirm, not used as a fact."
+      },
+      "requests": [
+        {
+          "origin": null,
+          "destination": null,
+          "pickup_date": null,
+          "pickup_hint": null,
+          "weight_kg": null,
+          "issues": []
+        }
+      ],
+      "state": "waiting_for_customer",
+      "outbound": {
+        "to": "einkauf@alpina.at",
+        "message_id": "<q-C005-1@lkw-walter.example>",
+        "language": "de",
+        "body": "Guten Tag,\n\nvielen Dank für Ihre Anfrage. Für ein Angebot benötigen wir noch:\n\n- Abholort, Zielort, genaues Abholdatum, Gewicht\n\nMeinen Sie die Strecke Linz → Antwerpen wie bei Ihrer letzten Anfrage? Bitte bestätigen Sie die Strecke kurz.\n\nFreundliche Grüße\nLKW WALTER"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "C001",
+      "customer": "einkauf@alpina.at",
+      "state": "quoted",
+      "requests": [
+        {
+          "origin": "Linz",
+          "destination": "Antwerpen",
+          "pickup_date": "2026-10-14",
+          "pickup_hint": null,
+          "weight_kg": 24000,
+          "issues": []
+        }
+      ],
+      "quotes": [
+        {
+          "price": 1840.0,
+          "currency": "EUR",
+          "validUntil": "2026-10-14"
+        }
+      ],
+      "history": [
+        {
+          "event": "quoted",
+          "prices": [
+            1840.0
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "C002",
+      "customer": "logistics@nordfood.de",
+      "state": "quoted",
+      "requests": [
+        {
+          "origin": "Hamburg",
+          "destination": "Mailand",
+          "pickup_date": "2026-10-20",
+          "pickup_hint": "next week",
+          "weight_kg": 12000,
+          "issues": []
+        }
+      ],
+      "quotes": [
+        {
+          "price": 1960.0,
+          "currency": "EUR",
+          "validUntil": "2026-10-14"
+        }
+      ],
+      "history": [
+        {
+          "event": "asked_customer",
+          "missing": [
+            "pickup_date",
+            "weight_kg"
+          ]
+        },
+        {
+          "event": "merged_reply",
+          "email": "3"
+        },
+        {
+          "event": "quoted",
+          "prices": [
+            1960.0
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "C003",
+      "customer": "dispo@steiner.at",
+      "state": "quoted",
+      "requests": [
+        {
+          "origin": "Graz",
+          "destination": "Lyon",
+          "pickup_date": "2026-10-15",
+          "pickup_hint": null,
+          "weight_kg": 10000,
+          "issues": []
+        },
+        {
+          "origin": "Graz",
+          "destination": "Paris",
+          "pickup_date": "2026-10-16",
+          "pickup_hint": null,
+          "weight_kg": 8000,
+          "issues": []
+        }
+      ],
+      "quotes": [
+        {
+          "price": 1780.0,
+          "currency": "EUR",
+          "validUntil": "2026-10-14"
+        },
+        {
+          "price": 2080.0,
+          "currency": "EUR",
+          "validUntil": "2026-10-14"
+        }
+      ],
+      "history": [
+        {
+          "event": "quoted",
+          "prices": [
+            1780.0,
+            2080.0
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "C004",
+      "customer": "buchhaltung@alpina.at",
+      "state": "human_review",
+      "requests": [],
+      "quotes": [],
+      "history": [
+        {
+          "event": "handover",
+          "reason": "Not a price request, so there is nothing to price or ask. Forwarded to a person in the accounting queue.",
+          "queue": "accounting"
+        }
+      ]
+    },
+    {
+      "case_id": "C005",
+      "customer": "einkauf@alpina.at",
+      "state": "waiting_for_customer",
+      "requests": [
+        {
+          "origin": null,
+          "destination": null,
+          "pickup_date": null,
+          "pickup_hint": null,
+          "weight_kg": null,
+          "issues": []
+        }
+      ],
+      "quotes": [],
+      "history": [
+        {
+          "event": "asked_customer",
+          "missing": [
+            "destination",
+            "origin",
+            "pickup_date",
+            "weight_kg"
+          ]
+        }
+      ]
+    }
+  ]
+}
