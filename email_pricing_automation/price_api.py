@@ -1,12 +1,6 @@
-"""Simulated price interface (POST /price) and the client that calls it.
+"""Mock of POST /price from the brief (400 on bad input, 503 when down) and a retrying client.
 
-The mock mirrors the contract in the brief:
-  request  {"from", "to", "pickupDate", "weightKg"}
-  response {"price", "currency", "validUntil"}
-  errors   400 = missing/invalid fields, 503 = service unavailable (happens occasionally)
-
-Prices are fictional. The formula is tuned so the brief's example (Linz -> Antwerpen, 24 t)
-returns the example price of 1840.00 EUR.
+Prices are made up; Linz -> Antwerpen, 24 t gives the brief's 1840.00 EUR.
 """
 from __future__ import annotations
 
@@ -34,9 +28,9 @@ class PriceAPIError(Exception):
 @dataclass
 class MockPriceAPI:
     today: date
-    failure_rate: float = 0.0             # random 503s
+    failure_rate: float = 0.0             # chance of a random 503
     seed: Optional[int] = None
-    fail_calls: set[int] = field(default_factory=set)   # scripted 503s by call number (1-based)
+    fail_calls: set[int] = field(default_factory=set)   # call numbers (1-based) that return 503
     outage: bool = False                  # every call returns 503
     calls: int = 0
 
@@ -68,19 +62,14 @@ class PriceResult:
 
 
 class PriceClient:
-    """Calls the price API with retries on 503 (exponential backoff).
-
-    * 503 -> retry up to max_attempts, waiting 1 s, 2 s, 4 s ... (scaled down in the demo)
-    * 400 -> no retry: the same request would fail again; a human checks it
-    * response is sanity-checked before it can be used in a reply
-    """
+    """Retries 503s with backoff (1 s, 2 s, ...). 400s are not retried. Quotes are sanity-checked."""
 
     def __init__(self, api: MockPriceAPI, max_attempts: int = 3, base_delay_s: float = 1.0,
                  sleep: Callable[[float], None] = lambda s: None):
         self.api = api
         self.max_attempts = max_attempts
         self.base_delay_s = base_delay_s
-        self.sleep = sleep   # injected so the demo and tests do not actually wait
+        self.sleep = sleep   # no-op by default so the demo doesn't wait
 
     def get_price(self, body: dict, today: date) -> PriceResult:
         result = PriceResult(ok=False)

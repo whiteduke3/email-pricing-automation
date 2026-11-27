@@ -34,18 +34,18 @@ REQUIRED_FIELDS = ("origin", "destination", "pickup_date", "weight_kg")
 
 @dataclass
 class RawRequest:
-    """One transport request as the extractor (LLM or rules) read it. Values are raw strings."""
+    """A request as written in the email, e.g. pickup_date "14.10.", weight "24 t"."""
     origin: Optional[str] = None
     destination: Optional[str] = None
-    pickup_date: Optional[str] = None       # as written, e.g. "14.10." or "2026-10-14"
+    pickup_date: Optional[str] = None
     pickup_hint: Optional[str] = None       # vague timing, e.g. "next week"
-    weight: Optional[str] = None            # as written, e.g. "24 t"
+    weight: Optional[str] = None
 
 
 @dataclass
 class Extraction:
     category: Category
-    language: str                            # "de" | "en" | ...
+    language: str
     requests: list[RawRequest]
     refers_to_previous: bool = False         # "same route as last time"
     confidence: float = 1.0
@@ -54,7 +54,7 @@ class Extraction:
 
 @dataclass
 class TransportRequest:
-    """A normalised request. Field values are validated by rules, never by the LLM."""
+    """A checked request (see rules.normalise)."""
     origin: Optional[str] = None
     destination: Optional[str] = None
     pickup_date: Optional[str] = None       # ISO yyyy-mm-dd
@@ -74,7 +74,7 @@ class TransportRequest:
 
 @dataclass
 class Case:
-    """A customer conversation that can span several emails (thread)."""
+    """One customer conversation, possibly over several emails."""
     case_id: str
     customer: str
     language: str
@@ -82,7 +82,7 @@ class Case:
     requests: list[TransportRequest]
     state: State = State.RECEIVED
     quotes: list[dict] = field(default_factory=list)
-    history: list[dict] = field(default_factory=list)   # audit trail: what happened and why
+    history: list[dict] = field(default_factory=list)   # audit trail
 
     def log(self, event: str, **details) -> None:
         self.history.append({"event": event, **details})

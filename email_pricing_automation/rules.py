@@ -1,8 +1,4 @@
-"""Fixed business rules: normalisation and validation of extracted values.
-
-These are deterministic on purpose. They are cheap, testable and explainable, and they are the
-gate between the language model's reading of an email and anything that reaches a customer.
-"""
+"""Checks and converts extracted values before anything is priced or sent."""
 from __future__ import annotations
 
 import re
@@ -11,10 +7,10 @@ from typing import Optional
 
 from .models import RawRequest, TransportRequest
 
-MAX_WEIGHT_KG = 25_000      # assumption: standard full truck load; heavier loads go to a human
-MAX_DAYS_AHEAD = 180        # assumption: requests further out are unusual and checked by a human
+MAX_WEIGHT_KG = 25_000      # placeholder: full truck load
+MAX_DAYS_AHEAD = 180        # placeholder
 
-# Production: a geocoding / master-data service. Here: a small alias table.
+# would be a geocoding / master-data lookup in production
 CITY_ALIASES = {
     "linz": "Linz", "antwerpen": "Antwerpen", "antwerp": "Antwerpen", "anvers": "Antwerpen",
     "hamburg": "Hamburg", "milan": "Mailand", "milano": "Mailand", "mailand": "Mailand",
@@ -74,7 +70,7 @@ def parse_date(text: str, today: date) -> Optional[date]:
         return _safe_date(y + 2000 if y < 100 else y, month, day)
     candidate = _safe_date(today.year, month, day)
     if candidate and candidate < today - timedelta(days=30):
-        # "05.01." written in December means next January, not eleven months ago.
+        # "05.01." written in December means next January
         candidate = _safe_date(today.year + 1, month, day)
     return candidate
 
@@ -88,7 +84,7 @@ def parse_weight_kg(text: str) -> Optional[int]:
 
 
 def hinted_week(hint: Optional[str], received: date) -> Optional[tuple[date, date]]:
-    """'next week' -> Monday..Sunday of the following week. Used only to cross-check a later exact date."""
+    """'next week' -> (Monday, Sunday) of the following week."""
     if hint and re.search(r"next week|nächste[rn]? woche|kommende[rn]? woche", hint, re.I):
         monday = received + timedelta(days=7 - received.weekday())
         return monday, monday + timedelta(days=6)

@@ -1,14 +1,7 @@
-"""Step 'understand the email': classify it and pull out the raw request fields.
+"""Reads an email: category, language and the raw request fields.
 
-In production this is the language-model step. Two interchangeable implementations:
-
-* RuleBasedExtractor  - offline stand-in so the prototype runs without an API key.
-                        It covers the sample emails and simple variations, nothing more.
-* ClaudeExtractor     - calls an LLM with the prompt in prompts/extraction_prompt.md and
-                        forces a JSON answer via a tool schema.
-
-Both return the same Extraction object. Everything after this step (validation, decision,
-pricing, reply) is plain code, so the LLM can never decide on or invent a price.
+ClaudeExtractor uses the LLM. RuleBasedExtractor is an offline fallback that only covers the
+sample emails. Both return an Extraction; everything after this step is plain code.
 """
 from __future__ import annotations
 
@@ -28,7 +21,6 @@ class Extractor(Protocol):
     def extract(self, subject: str, body: str, is_thread_reply: bool) -> Extraction: ...
 
 
-# --------------------------------------------------------------------------- rules
 CITY = r"[A-ZÄÖÜ][a-zäöüßéèà]+(?:[ -][A-ZÄÖÜ][a-zäöüßéèà]+)?"
 ROUTE = re.compile(rf"({CITY})\s*(?:→|->|–|—|-|\bnach\b|\bto\b)\s*({CITY})")
 DATE = re.compile(r"\b(\d{1,2})\.(\d{1,2})\.(\d{2,4})?|\b(\d{4}-\d{2}-\d{2})\b")
@@ -42,7 +34,7 @@ GERMAN_WORDS = re.compile(r"\b(bitte|und|für|brauchen|wie|gleiche|abholung|ange
 
 
 class RuleBasedExtractor:
-    """Deterministic stand-in for the LLM step. Good enough for the demo, not for production."""
+    """Regex fallback for running without an API key. Demo only."""
 
     def extract(self, subject: str, body: str, is_thread_reply: bool) -> Extraction:
         text = body.strip()
@@ -52,8 +44,7 @@ class RuleBasedExtractor:
         routes = list(ROUTE.finditer(text))
         requests: list[RawRequest] = []
         if routes:
-            # Split the text into one segment per route, so "A → B (10 t, 15.10.) und A → C (8 t, 16.10.)"
-            # becomes two requests, each with its own weight and date.
+            # one segment per route, so each route gets its own date and weight
             for i, m in enumerate(routes):
                 end = routes[i + 1].start() if i + 1 < len(routes) else len(text)
                 segment = text[m.start():end]
@@ -104,7 +95,7 @@ def _vague(text: str):
     return m.group(0) if m else None
 
 
-# --------------------------------------------------------------------------- LLM
+# Tool schema that forces the model to answer in this JSON shape.
 EXTRACTION_TOOL = {
     "name": "record_email_analysis",
     "description": "Record the classification and the raw transport request fields of one customer email.",
@@ -137,11 +128,7 @@ EXTRACTION_TOOL = {
 
 
 class ClaudeExtractor:
-    """LLM extraction via the Anthropic Messages API (stdlib only).
-
-    Enabled with `python run.py --llm` and the ANTHROPIC_API_KEY environment variable.
-    The output is parsed into the same Extraction object, then validated by the same rules.
-    """
+    """Calls the Anthropic Messages API. Used with `run.py --llm`, needs ANTHROPIC_API_KEY."""
 
     def __init__(self, model: str = "claude-haiku-5-5", api_key: str | None = None, timeout: float = 30):
         self.model = model
@@ -175,8 +162,7 @@ class ClaudeExtractor:
 
 
 def parse_llm_response(response: dict) -> Extraction:
-    """Turn the API response into an Extraction. Anything malformed raises, and the pipeline
-    sends the email to a human instead of guessing."""
+    """Raises on malformed output; the pipeline then hands the email to a person."""
     block = next(b for b in response["content"] if b.get("type") == "tool_use")
     data = block["input"]
     return Extraction(

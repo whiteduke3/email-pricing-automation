@@ -1,7 +1,4 @@
-"""Customer-facing texts. Template-based: prices and dates are inserted by code, never written by the LLM.
-
-(An LLM could polish the wording of follow-up questions; the facts in them still come from here.)
-"""
+"""Reply templates (de/en). Prices and dates are filled in by code."""
 from __future__ import annotations
 
 from datetime import date
@@ -30,7 +27,7 @@ def _fmt_price(value: float, lang: str) -> str:
     return s.replace(",", "X").replace(".", ",").replace("X", ".") + " EUR" if lang == "de" else f"EUR {s}"
 
 
-# Locations are stored under one canonical name; customers see the name in their language.
+# cities are stored under their German name
 DISPLAY_NAMES = {"en": {"Mailand": "Milan", "Antwerpen": "Antwerp", "Wien": "Vienna"}}
 
 

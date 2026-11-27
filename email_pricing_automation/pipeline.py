@@ -1,14 +1,4 @@
-"""Orchestration: from an incoming email to a decision, a new case state and an outgoing message.
-
-Order of steps (each one is explained in the per-email output under "steps"):
-  1. de-duplicate        rules
-  2. thread matching     rules (In-Reply-To header -> open case)
-  3. classify + extract  LLM (or the offline stand-in)
-  4. normalise + check   rules
-  5. decide              rules
-  6. price               price API client with retry
-  7. reply               templates
-"""
+"""Takes one email through dedupe, thread matching, extraction, checks, pricing and reply."""
 from __future__ import annotations
 
 import hashlib
@@ -22,8 +12,8 @@ from .price_api import PriceClient
 from .replies import clarification_email, quote_email
 from .rules import hinted_week, normalise
 
-MIN_CONFIDENCE = 0.8          # below this the model's reading is not trusted -> human
-MAX_CLARIFICATION_ROUNDS = 2  # after this many follow-ups without success -> human
+MIN_CONFIDENCE = 0.8          # below this, a person reads the email
+MAX_CLARIFICATION_ROUNDS = 2  # stop asking the customer after this
 
 
 class Pipeline:
@@ -31,18 +21,16 @@ class Pipeline:
         self.extractor = extractor
         self.price_client = price_client
         self.today = today
-        self.seen_message_ids: dict[str, str] = {}      # message id -> email id that first used it
+        self.seen_message_ids: dict[str, str] = {}
         self.seen_fingerprints: dict[str, str] = {}
         self.cases: dict[str, Case] = {}
-        self.case_by_message: dict[str, str] = {}       # any message id in a thread -> case id
+        self.case_by_message: dict[str, str] = {}       # message id -> case id
         self._counter = 0
 
-    # ------------------------------------------------------------------ entry point
     def process(self, email: dict) -> dict:
         out = {"email_id": email["id"], "from": email["from"], "subject": email["subject"],
                "body": email["body"], "steps": []}
 
-        # 1. de-duplicate ------------------------------------------------------------
         fingerprint = hashlib.sha256(f"{email['from']}|{email['subject']}|{email['body']}".encode()).hexdigest()
         duplicate_of = self.seen_message_ids.get(email["message_id"]) or self.seen_fingerprints.get(fingerprint)
         if duplicate_of:
@@ -57,17 +45,15 @@ class Pipeline:
         self.seen_fingerprints[fingerprint] = email["id"]
         out["steps"].append("dedupe: new message")
 
-        # 2. thread matching -----------------------------------------------------------
         open_case = None
         if email.get("in_reply_to"):
             open_case = self.cases.get(self.case_by_message.get(email["in_reply_to"], ""))
             out["steps"].append(f"thread: reply to {email['in_reply_to']} -> "
                                 + (f"case {open_case.case_id} ({open_case.state.value})" if open_case else "no open case"))
 
-        # 3. classify + extract (LLM step) ------------------------------------------
         try:
             ex = self.extractor.extract(email["subject"], email["body"], is_thread_reply=open_case is not None)
-        except Exception as e:  # model down, malformed JSON, ... -> never guess
+        except Exception as e:  # model down or bad output
             case = self._new_case(email, "en", [])
             return self._handover(out, case, f"Extraction failed ({e}); a person reads the email.")
         out["classification"] = {"category": ex.category.value, "language": ex.language,
@@ -79,7 +65,6 @@ class Pipeline:
             case = open_case or self._new_case(email, ex.language, [])
             return self._handover(out, case, f"Model confidence {ex.confidence:.2f} below {MIN_CONFIDENCE}.")
 
-        # 3a. not a price topic -> human (with routing hint)
         if ex.category == Category.OTHER:
             case = self._new_case(email, ex.language, [])
             invoice = re.search(r"rechnung|invoice|gutschrift", email["body"] + email["subject"], re.I)
@@ -87,7 +72,6 @@ class Pipeline:
             return self._handover(out, case, "Not a price request, so there is nothing to price or ask. "
                                              f"Forwarded to a person in the {queue} queue.", queue=queue)
 
-        # 3b. answer to our follow-up -> merge into the open case
         if ex.category == Category.CLARIFICATION_REPLY:
             if not open_case or open_case.state != State.WAITING_FOR_CUSTOMER:
                 case = open_case or self._new_case(email, ex.language, [])
@@ -95,7 +79,7 @@ class Pipeline:
                                                  "thread to attach it to.")
             return self._merge_reply(out, open_case, email, ex)
 
-        # 3c. new price request
+        # new price request
         requests = [normalise(r, self.today) for r in ex.requests]
         case = self._new_case(email, ex.language, requests)
         out["steps"].append("normalise: " + "; ".join(self._describe(r) for r in requests) if requests
@@ -107,7 +91,6 @@ class Pipeline:
             return self._handover(out, case, "Price-related, but no transport details found at all.")
         return self._decide(out, case)
 
-    # ------------------------------------------------------------------ decisions
     def _decide(self, out: dict, case: Case) -> dict:
         blocking = [(i, r.issues) for i, r in enumerate(case.requests) if r.issues]
         if blocking:
@@ -199,7 +182,7 @@ class Pipeline:
             return out
 
         if all(c["attempts"][-1]["status"] == 503 for c in failed):
-            # Temporary outage: do not answer half an email, do not invent a price. Queue and retry later.
+            # temporary outage: hold the whole answer and retry later
             case.state = State.PRICING_DEFERRED
             case.log("pricing_deferred", failed=len(failed))
             ok_count = len(calls) - len(failed)
@@ -218,7 +201,7 @@ class Pipeline:
                                          + "; ".join(c["error"] for c in failed) + ". A person checks it.")
 
     def retry_deferred(self) -> list[dict]:
-        """Retry worker: re-price every case that was parked because the price service was down."""
+        """Re-prices cases parked while the price service was down."""
         results = []
         for case in self.cases.values():
             if case.state == State.PRICING_DEFERRED:
@@ -236,7 +219,6 @@ class Pipeline:
         out.setdefault("extracted", None)
         return out
 
-    # ------------------------------------------------------------------ helpers
     def _new_case(self, email: dict, language: str, requests: list[TransportRequest]) -> Case:
         self._counter += 1
         case = Case(case_id=f"C{self._counter:03d}", customer=email["from"], language=language,
