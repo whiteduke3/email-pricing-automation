@@ -43,11 +43,6 @@ The live API call was not run while building this; response parsing is unit-test
 for the brief's example. Failures can be scripted (`fail_calls`), random (`failure_rate`, `seed`)
 or total (`outage`), so the demo is repeatable.
 
-## Presentation
-
-The slides for the interview are in [`docs/presentation/case_study_presentation.pdf`](docs/presentation/case_study_presentation.pdf),
-with what I say on each slide in [`docs/presentation/speaker_notes.md`](docs/presentation/speaker_notes.md).
-
 ## Assumptions
 
 - Emails arrive on Mon 12 Oct 2026; dates without a year mean the next such date.
